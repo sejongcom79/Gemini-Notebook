@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NotebookLM 올인원 실습 마스터: 기본기부터 스튜디오 맞춤 설정까지</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter, Noto Sans KR, JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        notebook: {
+                            50: '#f4f3ff',
+                            100: '#eef0fe',
+                            200: '#ddd6fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#1e1b4b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Noto Sans KR', 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .prompt-box { background-color: #0f172a; color: #f8fafc; }
+        .active-subpage { background: linear-gradient(90deg, #eef0fe 0%, #ffffff 100%); color: #4338ca !important; font-weight: 800; border-left: 4px solid #4f46e5; }
+        .code-font { font-family: 'JetBrains Mono', monospace; }
+        .citation-badge { background-color: #e0e7ff; color: #3730a3; font-weight: 800; padding: 2px 6px; border-radius: 4px; font-size: 10px; }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-800 text-white p-2.5 rounded-xl font-bold shadow-md">
+                    <i class="fa-solid fa-book-bookmark text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-black text-base sm:text-lg text-slate-900 leading-tight flex items-center gap-2">
+                        NotebookLM 마스터 핸드북
+                        <span class="text-[10px] bg-indigo-100 text-indigo-800 font-bold px-2.5 py-0.5 rounded-full border border-indigo-200">4개 파트 · 16개 실습 차시</span>
+                    </h1>
+                    <p class="text-xs text-indigo-600 font-bold hidden sm:block">스튜디오 맞춤 설정(Customize) · Slide Deck · Audio Overview 4대 포맷 · View Custom Prompt · GitHub Pages 배포</p>
+                </div>
+            </div>
+            
+            <!-- Overall Progress Tracker -->
+            <div class="hidden lg:flex items-center space-x-4 w-72">
+                <div class="w-full">
+                    <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+                        <span>전체 실습 완료율</span>
+                        <span id="overall-progress-text" class="font-mono text-indigo-600 font-black">0 / 16 차시 (0%)</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                        <div id="overall-progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Header Badge & Mobile Menu Toggle -->
+            <div class="flex items-center gap-2">
+                <span class="hidden sm:inline-flex px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-extrabold rounded-full border border-slate-200">
+                    <i class="fa-solid fa-code-branch mr-1 text-indigo-600"></i> GitHub Pages Ready
+                </span>
+                <button onclick="toggleMobileSidebar()" class="md:hidden p-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 text-sm border border-slate-200">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 max-w-7xl w-full mx-auto flex flex-col md:flex-row gap-6 p-4 sm:p-6 lg:p-8">
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar-nav" class="w-full md:w-80 flex-shrink-0 hidden md:block">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm sticky top-20">
+                <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-100">
+                    <h2 class="font-extrabold text-slate-800 text-sm uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-indigo-600"></i> 학습 로드맵
+                    </h2>
+                    <span class="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-1 rounded">16개 차시</span>
+                </div>
+
+                <nav class="space-y-3 custom-scrollbar max-h-[calc(100vh-220px)] overflow-y-auto pr-1" id="curriculum-menu-list">
+                    <!-- Dynamic Navigation Buttons Populated via JS -->
+                </nav>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm min-h-[700px] flex flex-col justify-between">
+            
+            <div id="practice-content-area">
+                <!-- Sub-page Content Injected via JS -->
+            </div>
+
+            <!-- Bottom Pagination Navigation -->
+            <div class="mt-10 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <button id="prev-btn" onclick="changeGlobalPage(-1)" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs sm:text-sm transition flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-arrow-left"></i> 이전 차시
+                </button>
+                <div class="text-xs text-slate-400 font-mono font-bold">
+                    <span id="current-page-indicator" class="text-indigo-600 font-black text-sm">1</span> / 16 차시
+                </div>
+                <button id="next-btn" onclick="changeGlobalPage(1)" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm transition flex items-center gap-2 shadow-md">
+                    다음 차시 <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300 z-50 pointer-events-none border border-slate-700">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="toast-message" class="text-sm font-semibold">프롬프트가 클립보드에 복사되었습니다! NotebookLM 대화창에 붙여넣으세요.</span>
+    </div>
+
+    <script>
+        const notebookLMMasterModules = [
+            // PART 1: NotebookLM 기본 개념 & 소스 주입 (Fundamentals)
+            {
+                pillar: "PART 1: NotebookLM 기본 개념 & 소스 주입",
+                pillarBadge: "Basics",
+                pillarColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
+                moduleTitle: "PART 1: NotebookLM 기틀 세우기",
+                summary: "Grounded AI 원리 이해, 5대 멀티모달 소스 업로드, 인라인 각주 검증 및 슈퍼 질의 기법을 다룹니다.",
+                subPages: [
+                    {
+                        subTitle: "1차시: NotebookLM 개요 & Grounded AI (출처 기반 환각 제로)",
+                        concept: "기억(Parametric Knowledge)에 의존해 환각을 일으키는 일반 LLM과 달리, NotebookLM은 사용자가 업로드한 문서(Sources) 안에서만 출처를 인용하므로 환각이 제로에 가깝습니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 암기한 머릿속 기억으로 답변하다 틀리는 학생(일반 LLM) vs 회사 규정집을 펼쳐두고 **100% 문장을 대조하여 정답만 제출하는 '오픈북 시험의 달인'**(NotebookLM).",
+                        howToEnter: [
+                            "웹 브라우저에서 <strong>notebooklm.google.com</strong> 접속 후 구글 계정으로 로그인합니다.",
+                            "메인 화면에서 <strong>[New Notebook (+)]</strong> 버튼을 눌러 새 프로젝트 공간을 만듭니다.",
+                            "좌측 상단 프로젝트 제목을 클릭하여 <code>[2026_스마트_IT_인프라_보안_연구]</code>로 설정합니다."
+                        ],
+                        variables: [
+                            { key: "NOTEBOOK_TITLE", label: "노트북 프로젝트 제목", value: "2026_스마트_IT_인프라_보안_연구" }
+                        ],
+                        template: `[NotebookLM 개요 점검 프롬프트]
+이 노트북의 목적은 '{NOTEBOOK_TITLE}' 프로젝트입니다. 
+주입되는 문서 내용만을 바탕으로 환각 없는 출처 기반 답변을 준비해 주세요.`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> NotebookLM은 주입한 문서가 없을 경우 출처가 없음을 솔직히 안내하고 거부합니다.",
+                        expectedOutput: `[NotebookLM 동작 준비 완료]
+새 노트북 '{NOTEBOOK_TITLE}'이 생성되었습니다. 분석할 소스 문서를 업로드해 주세요.`,
+                        applicationTip: "📌 <strong>응용 팁:</strong> 규정집, 학술 논문, 제품 매뉴얼 등 거짓말이 나오면 안 되는 엄격한 보안/업무용 판독기에 활용하세요.",
+                        checklist: "NotebookLM 접속 후 새 프로젝트를 생성하고 프로젝트 제목을 바르게 설정했다."
+                    },
+                    {
+                        subTitle: "2차시: 5대 멀티모달 소스 주입 & Configure Notebook 챗 지침 설정",
+                        concept: "PDF, Google Docs, 웹 URL, 유튜브 영상, 녹음 파일(.mp3) 등 5대 비정형 소스를 주입하고, [Configure Notebook]을 통해 챗봇 응답 지침(System Prompt)을 커스텀 설정합니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 서류, 세미나 녹음본, 강연 영상을 **커다란 전용 가방**에 다 집어넣고, 챗봇 비서에게 **'너는 오늘 친절한 기술 멘토로만 대답해'**라고 연출 지침 스티커를 붙이는 과정.",
+                        howToEnter: [
+                            "NotebookLM 좌측 패널의 <strong>[Add Sources (+)]</strong> 버튼을 클릭하여 소스 2개 이상을 등록합니다.",
+                            "하단 중앙 대화창 우측의 <strong>[Configure Notebook] (톱니바퀴 아이콘)</strong>을 클릭합니다.",
+                            "열리는 설정 창에 챗봇 대화 스타일 및 페르소나 지침 프롬프트를 주입하고 [Save]를 누릅니다."
+                        ],
+                        variables: [
+                            { key: "YOUTUBE_URL", label: "주입 유튜브 URL", value: "https://www.youtube.com/watch?v=sample_it_lecture" },
+                            { key: "CHAT_INSTRUCTION", label: "챗봇 시스템 지침", value: "전문 기술 용어 사용 시 반드시 괄호 안에 쉬운 일상 비유를 덧붙여 개조식으로 대답할 것." }
+                        ],
+                        template: `[Configure Notebook 대화 지침 설정]
+{CHAT_INSTRUCTION}
+
+[주입 소스 점검]
+- 유튜브 소스: {YOUTUBE_URL}
+두 소스의 내용이 흡수되었는지 점검해 줘.`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> 유튜브 링크를 업로드하면 영상의 자막 전체를 자동으로 추출해 문서 소스처럼 활용합니다.",
+                        expectedOutput: `[Configure Notebook 적용 완료]
+- 시스템 대화 지침 반영 성공
+- 유튜브 자막 분석 완료
+총 2개 소스 기반 지식 공간 형성.`,
+                        applicationTip: "📌 <strong>응용 팁:</strong> 챗봇 응답 지침을 'C-Level 보고용 문체'나 '초보자 교육용 어조'로 자유롭게 바꿔보세요.",
+                        checklist: "2개 이상 소스 등록 후 Configure Notebook에서 챗봇 대화 지침을 설정했다."
+                    },
+                    {
+                        subTitle: "3차시: 출처 기반 Q&A & 실시간 인라인 각주([1], [2]) 검증",
+                        concept: "NotebookLM 답변 속 숫자로 표시되는 인라인 각주([1], [2])를 마우스로 눌러, 원문 데이터의 정확한 페이지와 하이라이트 문장 위치를 실시간 검증합니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 판사가 판결문에 **'형법 제5조 [각주 1]'**을 적어두고, 번호를 누르면 법전 해당 페이지가 오렌지색 형광펜으로 짠 하고 펼쳐지는 시스템.",
+                        howToEnter: [
+                            "대화창에 소스 문서와 관련된 수치나 근거 요청 질문을 입력합니다.",
+                            "답변 본문 속에 도출된 숫자로 된 **[각주 번호]**를 마우스로 직접 클릭합니다.",
+                            "우측 원문 패널이 해당 위치로 스크롤되며 하이라이트 박스로 보여지는지 확인합니다."
+                        ],
+                        variables: [
+                            { key: "QUESTION", label: "검증할 질문", value: "주입된 문서에서 지적하는 가장 위험한 보안 취약점과 발생 수치를 알려줘." }
+                        ],
+                        template: `[출처 인용 검증 질문]
+{QUESTION}
+
+[응답 조건]
+1. 답변의 모든 항목에 원문 출처 각주([1], [2] 등)를 명시할 것.
+2. 주요 데이터는 표 서식으로 정돈할 것.`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> 각주 번호를 클릭하면 원문이 자동으로 오렌지색으로 하이라이트 처리됩니다.",
+                        expectedOutput: `[NotebookLM 출처 응답]
+주입 문서 [1]에 따르면 가장 위험한 취약점은 **DB 커넥션 타임아웃(발생률 42% [1])**입니다.
+
+- 각주 [1]: 2026_보안_보고서.pdf 14페이지 3번째 단락`,
+                        applicationTip: "📌 <strong>응용 팁:</strong> 보고서 작성 시 '이 데이터 진짜야?'라는 질문에 1초 만에 원문을 찾아 증명할 수 있습니다.",
+                        checklist: "답변 속 각주 번호를 눌러 우측 원문의 오렌지색 하이라이트 위치를 검증했다."
+                    },
+                    {
+                        subTitle: "4차시: 정밀 슈퍼 질의 기법 (Cross-Source 대조, Source Gap, 모순점 탐지)",
+                        concept: "여러 문서 간의 내용 충돌(Contradictions), 소스상 생략된 정보(Source Gap), 소스 간 숨겨진 연결점(Hidden Connections)을 찾아내는 고급 질의 프롬프트 기법입니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 여러 감사 자료를 모아두고 **'A 서류와 B 서류에서 서로 말이 안 맞는 부실 항목을 다 뽑아봐'**라고 시키는 베테랑 감사관.",
+                        howToEnter: [
+                            "2개 이상의 소스를 업로드한 상태에서 대화창을 엽니다.",
+                            "아래 슈퍼 프롬프트 중 원하는 대조 분석 프롬프트를 복사하여 전달합니다."
+                        ],
+                        variables: [
+                            { key: "COMPARE_TOPIC", label: "교차 검증 주제", value: "2024년 기존 보안 정책과 2026년 신규 보안 정책의 차이점 및 충돌 항목" }
+                        ],
+                        template: `[Contradictions & Source Gap 슈퍼 프롬프트]
+업로드된 소스 전체를 대조하여 '{COMPARE_TOPIC}'을 분석해 줘.
+
+[요구사항]
+1. 두 소스 간에 서로 충돌하거나 의견이 달라지는 부분 (각주 명시)
+2. 소스 문서 전체에서 핵심인데 빠져 있는 정보 (Source Gap)
+3. 비교 분석표 (항목 / 기존 방식 [각주] / 신규 방식 [각주])`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> 주입된 소스가 많을수록 두 문서 간의 모순점과 구멍(Gap)을 정교하게 찾아냅니다.",
+                        expectedOutput: `### 1. 소스 간 충돌 항목 (Contradictions)
+- 기존 규정 [1]: 패스워드 3개월 변경 강제
+- 신규 가이드 [2]: 패스워드 변경 대신 MFA(다중인증) 권장 [불일치 탐지]
+
+### 2. 소스 갭 (Source Gap)
+- 두 문서 모두 예상 인프라 구축 예산 및 세부 견적 수치가 누락되어 있음.`,
+                        checklist: "여러 소스 간의 충돌점(Contradictions) 및 누락 정보(Source Gap)를 도출했다."
+                    }
+                ]
+            },
+
+            // PART 2: NotebookLM 스튜디오(Studio) 자동 가이드 & Customize 맞춤 프롬프트 (Studio OS)
+            {
+                pillar: "PART 2: NotebookLM 스튜디오(Studio) & Customize 맞춤 프롬프트",
+                pillarBadge: "Studio OS",
+                pillarColor: "bg-purple-100 text-purple-800 border-purple-200",
+                moduleTitle: "PART 2: 스튜디오(Studio) 완벽 마스터",
+                summary: "스튜디오 패널의 모든 타일(Briefing Doc, Slide Deck, FAQ, Flashcards, Data Table)에 Customize 프롬프트를 주입하여 출력 품질을 제어합니다.",
+                subPages: [
+                    {
+                        subTitle: "5차시: Briefing Doc & Executive Summary 스튜디오 맞춤 설정",
+                        concept: "우측 Studio 패널의 [Briefing Doc] 타일 옆 연필(Customize) 아이콘을 눌러, 경영진 결재판 서식이나 특정 관점의 1페이지 요약 프롬프트 지침을 반영하여 생성합니다.",
+                        howToEnter: [
+                            "NotebookLM 우측 패널의 <strong>[Studio]</strong> 영역을 클릭합니다.",
+                            "<strong>[Briefing Doc] 타일의 연필 아이콘 [Customize]</strong>을 누릅니다.",
+                            "열리는 연출 지시 프롬프트 입력창에 맞춤 지침을 적고 **[Generate]**를 누릅니다.",
+                            "생성된 가이드 상단의 **[Save to Note] (핀 아이콘)**을 눌러 메모 카드로 저장합니다."
+                        ],
+                        variables: [
+                            { key: "BRIEFING_PROMPT", label: "Briefing Doc 맞춤 프롬프트", value: "C-Level 임원진 결재용이야. 기술 용어는 빼고 사업 비용 절감 및 위험 감소 효과 3선 위주로 작성해 줘." }
+                        ],
+                        template: `[Customize Briefing Doc 연출 지시]
+{BRIEFING_PROMPT}`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> Customize 연출 지시를 넣으면 단순 요약이 아닌 임원 결재판용 1페이지 요약문으로 재탄생합니다.",
+                        expectedOutput: `[Studio: Briefing Doc 맞춤 생성 완료]
+### Executive Summary (임원 결재용)
+본 문서는 차세대 IT 인프라 도입 시 얻을 수 있는 정량적 사업 효과를 담고 있습니다.
+
+📌 핵심 정량 효과
+1. 연간 서버 유지비 30% 절감 [1]
+2. 보안 침해 리스크 연간 0건 달성 [2]`,
+                        checklist: "Briefing Doc 타일의 Customize 버튼을 눌러 맞춤 지침을 적용하고 저장했다."
+                    },
+                    {
+                        subTitle: "6차시: Slide Deck (슬라이드 덱) 맞춤 디자인 & 대본 프롬프트 생성",
+                        concept: "스튜디오의 [Slide Deck] 타일 연필(Customize) 아이콘을 사용하여 슬라이드 수, visual hierarchy(시각적 위계), 발표용 스크립트 대본까지 포함된 완벽한 프젠테이션 원고를 요구합니다.",
+                        howToEnter: [
+                            "우측 Studio 패널에서 <strong>[Slide Deck] 타일의 [Customize] (연필 아이콘)</strong>을 클릭합니다.",
+                            "슬라이드 구성 및 디자인/발표 대본 요구사항 프롬프트를 주입합니다.",
+                            "<strong>[Generate]</strong>를 눌러 도출된 슬라이드 구성안을 메모 카드에 고정합니다."
+                        ],
+                        variables: [
+                            { key: "SLIDE_CUSTOM_PROMPT", label: "Slide Deck 맞춤 프롬프트", value: "총 5장 발표 슬라이드 구조로 만들어줘. 각 슬라이드마다 [슬라이드 제목], [핵심 메시지 불릿 3개], [발표자 구어체 스크립트 대본]을 포함해 줘." }
+                        ],
+                        template: `[Customize Slide Deck 프롬프트]
+{SLIDE_CUSTOM_PROMPT}`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> Slide Deck 커스텀 프롬프트를 통해 발표 원고와 슬라이드 화면 구성을 한 번에 완성할 수 있습니다.",
+                        expectedOutput: `[Studio: Slide Deck 맞춤 가이드]
+
+Slide 1: 타이틀 - 2026 차세대 IT 인프라 전환
+- 핵심 메시지: 서버 다운타임 연간 0.01% 달성 과제
+- [발표자 대본]: "안녕하십니까, 오늘 발표를 맡은 IT팀 김팀장입니다. 저희가 준비한 차세대 인프라 전환안을 말씀드리겠습니다..."`,
+                        checklist: "Slide Deck 타일의 Customize 기능을 사용해 발표 대본이 포함된 슬라이드 원고를 도출했다."
+                    },
+                    {
+                        subTitle: "7차시: FAQ & Study Guide / Flashcards / Quiz 커스텀 가이드",
+                        concept: "스튜디오의 FAQ, Study Guide, Flashcards, Quiz 타일의 Customize 기능에 소크라테스 튜터 페르소나 및 시험 난이도 지침을 전달하여 학습용 족보를 자동 생산합니다.",
+                        howToEnter: [
+                            "Studio 패널의 <strong>[Quiz] 또는 [Flashcards] 타일의 [Customize]</strong>를 누릅니다.",
+                            "난이도(상/중/하) 및 문제 형식(객관식/주관식/오답 해설 포함) 프롬프트를 입력합니다.",
+                            "생성된 퀴즈와 플래시카드로 테스트를 진행합니다."
+                        ],
+                        variables: [
+                            { key: "QUIZ_PROMPT", label: "Quiz / Study Guide 맞춤 프롬프트", value: "IT 기사 자격증 실기 시험 수준으로 객관식 5문제를 만들어줘. 문제마다 왜 그것이 오답인지 상세 해설을 출처 각주와 함께 달아줘." }
+                        ],
+                        template: `[Customize Quiz 프롬프트]
+{QUIZ_PROMPT}`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> 퀴즈 맞춤 지시를 넣으면 단순 개념 확인을 넘어 오답 해설 족보까지 만들어 줍니다.",
+                        expectedOutput: `[Studio: Quiz 맞춤 생성 완료]
+
+Q1. 다음 중 DB 커넥션 타임아웃의 주된 원인은 무엇인가? [1]
+① 서버 메모리 용량 초과  ② 트래픽 급증에 따른 커넥션 풀 부족 (정답)
+- [해설]: 소스 14페이지에 따르면 동시 접속자 급증이 주원인입니다.`,
+                        checklist: "Quiz/Flashcards 타일에서 Customize 프롬프트로 오답 해설 퀴즈를 생성했다."
+                    },
+                    {
+                        subTitle: "8차시: Data Table & Infographics 비정형 데이터 정제 표 추출",
+                        concept: "두서없는 녹음 파일이나 줄글 PDF 소스에서 [Data Table] 또는 [Infographics] 타일의 Customize 기능을 써서 엑셀 변환용 정형 데이터 스키마 표를 추출해 냅니다.",
+                        howToEnter: [
+                            "Studio 패널의 <strong>[Data Table] 타일의 [Customize]</strong>를 누릅니다.",
+                            "추출할 컬럼 스키마(발언자, 언급된 예산, 결정 마감일 등)를 지정합니다.",
+                            "<strong>[Generate]</strong>를 눌러 생성된 마크다운 표를 엑셀에 복사해 붙여넣습니다."
+                        ],
+                        variables: [
+                            { key: "TABLE_PROMPT", label: "Data Table 맞춤 프롬프트", value: "언급된 항목들을 [발언자 이름 | 언급 예산 수치 | 결정된 마감 기한 | 출처 각주] 칼럼으로 정돈해 줘. 언 언급이 없으면 'N/A'로 표시해." }
+                        ],
+                        template: `[Customize Data Table 프롬프트]
+{TABLE_PROMPT}`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> Data Table 결과물은 드래그하여 엑셀이나 구글 스프레드시트에 바로 셀 복사가 됩니다.",
+                        expectedOutput: `| 발언자 이름 | 언급 예산 수치 | 결정된 마감 기한 | 출처 각주 |
+| :--- | :--- | :--- | :--- |
+| 김철수 팀장 | 2,000만 원 | 8월 20일 | [1] |
+| 이영희 대리 | N/A | 8월 15일 | [2] |`,
+                        checklist: "Data Table의 Customize 기능으로 원하는 스키마 표를 도출해 내었다."
+                    }
+                ]
+            },
+
+            // PART 3: Audio Overview & 멀티모달 팟캐스트/비디오 맞춤 가공 (Media Generation)
+            {
+                pillar: "PART 3: Audio Overview & 멀티모달 팟캐스트/비디오 맞춤 가공",
+                pillarBadge: "Media Studio",
+                pillarColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
+                moduleTitle: "PART 3: 오디오/비디오 미디어 가공",
+                summary: "Audio Overview의 4대 포맷(Deep Dive, Brief, Critique, Debate)과 Customize 연출, 그리고 View Custom Prompt 기능을 습득합니다.",
+                subPages: [
+                    {
+                        subTitle: "9차시: Audio Overview 4대 포맷(Deep Dive, Brief, Critique, Debate) 선택",
+                        concept: "Audio Overview 생성 시 목적에 맞게 4가지 공식 포맷(Deep Dive: 2인 호스트 대화, Brief: 1인 2분 브리핑, Critique: 비판적 검토, Debate: 찬반 대립 토론) 중 하나를 선택해 음성을 생성합니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 라디오를 틀 때 **친근한 수다(Deep Dive)**, **2분 요약 뉴스(Brief)**, **전문가 쓴소리 비평(Critique)**, **격렬한 찬반 1대1 토론(Debate)** 채널 중 하나를 골라 듣기.",
+                        howToEnter: [
+                            "NotebookLM 우측 Studio 패널에서 <strong>[Audio Overview]</strong> 영역의 설정 패널을 엽니다.",
+                            "포맷 드롭다운에서 <strong>[Deep Dive / Brief / Critique / Debate]</strong> 중 하나를 선택합니다.",
+                            "오디오 길이(Shorter / Default / Longer) 및 언어를 선택하고 **[Generate]**를 누릅니다."
+                        ],
+                        variables: [
+                            { key: "AUDIO_FORMAT", label: "선택한 포맷", value: "Debate (찬반 토론 포맷 - 신규 인프라 도입의 장단점 대립)" }
+                        ],
+                        template: `[Audio Overview 포맷 지정]
+선택 포맷: {AUDIO_FORMAT}
+주입된 소스를 바탕으로 지정된 포맷 특성에 맞춰 오디오 브리핑 음성을 생성합니다.`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> Brief 포맷을 고르면 1인 진행자가 2분 이내로 핵심만 빠르게 브리핑해 줍니다.",
+                        expectedOutput: `[Audio Overview: Debate 포맷 오디오 생성 완료]
+- 오디오 길이: 약 6분 15초
+- 진행 방식: 호스트 A(도입 찬성파)와 호스트 B(비용 우려 반대파)의 격렬한 대립 토론 음성 생성.`,
+                        checklist: "Audio Overview 4대 포맷 중 하나를 선택하여 오디오 음성을 생성했다."
+                    },
+                    {
+                        subTitle: "10차시: Customize Audio Overview 맞춤 연출 프롬프트 & Interactive Mode",
+                        concept: "Audio Overview [Customize] 연필 아이콘에 '초보자용 비유 위주로 설명해', 'C-Level 비용 관점에 집중해'라는 연출 지시를 전달하고, 오디오 재생 중 **[Interactive Mode (Join)]**로 직접 질문을 던집니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 팟캐스트 방송 전 진행자에게 **'오늘 시청자는 경영진이니까 비용 얘기 위주로 해줘'**라고 지침을 주고, 방송 중간에 **내가 라디오 생방송에 전화로 난입해 질문하기(Join)**.",
+                        howToEnter: [
+                            "Audio Overview [Generate] 버튼 옆의 <strong>[Customize] (연필 아이콘)</strong>을 누릅니다.",
+                            "연출 지시 프롬프트를 적고 오디오를 만듭니다.",
+                            "오디오 재생 중 <strong>[Interactive Mode (Join)]</strong> 버튼을 눌러 음성으로 실시간 질문을 던집니다."
+                        ],
+                        variables: [
+                            { key: "AUDIO_CUSTOM_PROMPT", label: "오디오 연출 지시 프롬프트", value: "IT 기술을 모르는 경영진을 위한 방송이야. 쉬운 비유를 사용하고 비용 절감 3가지에 집중해 줘." }
+                        ],
+                        template: `[Customize Audio Overview 연출 프롬프트]
+{AUDIO_CUSTOM_PROMPT}`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> Interactive Mode(Join)를 누르면 AI 진행자가 내 말을 듣고 대화를 잠시 멈춘 뒤 대답해 줍니다.",
+                        expectedOutput: `[Customize 오디오 생성 및 Interactive Mode 동작]
+- 호스트 대화: "이번 프로젝트로 비용 절감이 얼마나 가능한지 쉽게 풀어볼까요?"
+- Interactive Join: 사용자 질문에 즉석 음성 답변 후 팟캐스트 재개.`,
+                        checklist: "Customize 오디오 프롬프트를 주입하고 Interactive Mode(Join)를 확인했다."
+                    },
+                    {
+                        subTitle: "11차시: Video Overview & 영상 스크립트 연출 커스텀",
+                        concept: "스튜디오의 [Video Overview] 타일 Customize 기능을 사용하여 유튜브/숏폼 영상 제작용 시각적 장면 지시어(Visual Prompt)와 나레이션 스크립트를 도출합니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 영화 감독이 촬영 전 **'장면 1: 서버실 전경 촬영, 나레이션 시작'** 형태의 **영상 콘티 및 대본 지시서**를 요구하기.",
+                        howToEnter: [
+                            "Studio 패널의 <strong>[Video Overview] 타일의 [Customize] (연필 아이콘)</strong>을 클릭합니다.",
+                            "영상 스타일(유튜브 숏폼, 10분 다큐멘터리 등) 및 나레이션 톤 연출 프롬프트를 주입합니다.",
+                            "도출된 영상 콘티 스크립트를 메모 카드로 고정합니다."
+                        ],
+                        variables: [
+                            { key: "VIDEO_PROMPT", label: "Video Overview 맞춤 프롬프트", value: "60초 인스타그램 릴스 숏폼 영상 콘티로 작성해 줘. [장면 연출 지시]와 [나레이션 대본]을 자막 키워드와 함께 구분해 줘." }
+                        ],
+                        template: `[Customize Video Overview 프롬프트]
+{VIDEO_PROMPT}`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> Video Overview 커스텀을 쓰면 숏폼 영상 제작용 콘티 원고가 한 번에 만들어집니다.",
+                        expectedOutput: `[Studio: Video Overview 숏폼 콘티 완료]
+
+🎬 Scene 1 (0~10초): [화면] 빨간색 경고등이 반짝이는 서버실 랙
+- 나레이션: "매번 터지는 서버 에러, 원인은 과연 무엇일까요?"
+- 자막: #서버다운 #원인은?`,
+                        checklist: "Video Overview의 Customize 기능으로 영상 콘티 및 대본을 완성했다."
+                    },
+                    {
+                        subTitle: "12차시: View Custom Prompt & 스튜디오 생성 이력 프롬프트 재활용",
+                        concept: "스튜디오에서 이미 생성된 오디오, 슬라이드, 퀴즈 카드 우측의 **점3개(...) 메뉴 → [View Custom Prompt]**를 눌러 사용된 성공 프롬프트를 확인하고 복사하여 재활용하는 고급 운용법입니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 대박 난 요리의 비법 레시피 원본을 **'비법 레시피 보기' 버튼**을 눌러 언제든 다시 꺼내보고 다음 요리에 재활용하기.",
+                        howToEnter: [
+                            "이전에 스튜디오에서 생성해 둔 아이템(오디오, 슬라이드, 퀴즈 등)을 확인합니다.",
+                            "해당 카드 우측 상단의 <strong>점 3개 아이콘(...)</strong>을 클릭합니다.",
+                            "<strong>[View custom prompt]</strong>를 클릭하여 내가 사용했던 성공 프롬프트 원문을 확인하고 복사합니다."
+                        ],
+                        variables: [
+                            { key: "REUSE_ACTION", label: "프롬프트 재활용 목적", value: "이전에 성공했던 Slide Deck 커스텀 프롬프트를 복사하여 신규 노트북 프로젝트에 적용" }
+                        ],
+                        template: `[View Custom Prompt 재활용]
+확인된 성공 프롬프트 원문을 복사하여 다른 프로젝트의 Studio Customize 입력창에 동일하게 적용합니다.`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> [View custom prompt] 기능을 쓰면 잘 만든 프롬프트를 잃어버리지 않고 팀원들과 공유할 수 있습니다.",
+                        expectedOutput: `[View Custom Prompt 확인 성공]
+- 사용된 원문 프롬프트: "C-Level 임원진 결재용이야. 비용 절감 3가지 위주로..." 복사 완료.`,
+                        checklist: "스튜디오 아이템의 점3개 메뉴에서 View Custom Prompt를 열어 프롬프트를 확인했다."
+                    }
+                ]
+            },
+
+            // PART 4: 메모 스튜디오 합성, 타겟 가공 & 캡스톤 배포 (Advanced Workflows)
+            {
+                pillar: "PART 4: 메모 스튜디오 합성, 타겟 가공 & 캡스톤 배포",
+                pillarBadge: "Advanced",
+                pillarColor: "bg-amber-100 text-amber-800 border-amber-200",
+                moduleTitle: "PART 4: 메모 합성 & 라이브 배포",
+                summary: "타겟별 콘텐츠 변환, 메모 카드 합성(Combine Notes), Google Docs/Canvas 연동 및 GitHub Pages 라이브 배포를 완성합니다.",
+                subPages: [
+                    {
+                        subTitle: "13차시: C-Level / 대중용 타겟 맞춤형 2차 콘텐츠 가공 (카드뉴스, 블로그)",
+                        concept: "NotebookLM 소스 지식을 바탕으로 C-Level 보고용 1페이지 보고서나 인스타그램 5장 카드뉴스 대본 등 수신 타겟의 눈높이에 맞게 2차 콘텐츠로 재가공합니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 두꺼운 **의학 논문 원문**을 대중들이 인스타그램에서 재밌게 읽는 **'5장 카드뉴스 대본'**으로 변신시키는 마케팅 에이전시.",
+                        howToEnter: [
+                            "NotebookLM 대화창에 수신 타겟 및 포맷 지정 프롬프트를 복사하여 넣습니다.",
+                            "가공된 카드뉴스 슬라이드 원고 및 해시태그를 확인합니다."
+                        ],
+                        variables: [
+                            { key: "TARGET_FORMAT", label: "가공 포맷", value: "인스타그램 5장 카드뉴스 대본 및 추천 해시태그 5개" }
+                        ],
+                        template: `[대중용 콘텐츠 변환 프롬프트]
+주입된 소스 지식을 바탕으로 {TARGET_FORMAT}를 가공해 줘.
+
+[카드뉴스 구성]
+- 카드 1: 호기심 유발 헤드라인
+- 카드 2: 문제 상황 제시
+- 카드 3~4: 쉬운 일상 비유로 푸는 핵심 해결책
+- 카드 5: 질문 및 CTA`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> 정확한 사실에 기반하면서도 대중적인 어조(~해요!)로 가공해 줍니다.",
+                        expectedOutput: `[인스타그램 카드뉴스 대본]
+📸 Card 1: "매번 터지는 서버 에러, 원인은 바로 이것?!"
+📸 Card 3: "마치 도로에 차가 몰릴 때 갓길을 터주는 것처럼 AI가 트래픽을 자동 분산해 준답니다!"
+#IT인프라 #스마트IT #개발자일상`,
+                        checklist: "NotebookLM 소스 지식을 바탕으로 타겟 맞춤형 카드뉴스 대본을 완성했다."
+                    },
+                    {
+                        subTitle: "14차시: 핀(Pin) 메모 합성 (Combine Notes) & 구글 드라이브 내보내기 (Export)",
+                        concept: "대화창 답변 중 좋은 노드를 [Save to Note]로 고정하고, 노트 2개 이상을 선택하여 [Combine Notes]로 결합한 뒤 **Google Docs**로 송출하거나 **Gemini Canvas** 코드로 연결합니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 포스트잇 메모지 3장을 **칠판에 핀으로 꽂아두고, 하나로 이어 붙여 완벽한 하나의 종합 보고서**로 재탄생시키기.",
+                        howToEnter: [
+                            "스튜디오 패널에 저장된 메모 카드 2개 이상의 체크박스를 다중 선택합니다.",
+                            "하단에 뜨는 **[Combine Notes]**를 눌러 통합 노트를 작성합니다.",
+                            "우측 하단 **[Export to Google Docs]**를 눌러 구글 드라이브 문서로 송출합니다."
+                        ],
+                        variables: [
+                            { key: "COMBINE_GOAL", label: "노트 합성 목적", value: "선택된 메모 3개를 결합하여 '2026 차세대 사업 최종 제안서' 초안 완성" }
+                        ],
+                        template: `[메모 다중 합성 지시]
+선택된 메모 카드들의 내용을 조화롭게 결합하여 '{COMBINE_GOAL}'를 작성해 줘. 서론-본론-결론 구조를 유지할 것.`,
+                        geminiGuideText: "💡 <strong>입력 팁:</strong> [Export to Google Docs]를 누르면 내 구글 드라이브에 깔끔히 정돈된 구글 문서 파일이 즉시 생성됩니다.",
+                        expectedOutput: `[합성 및 Export 성공]
+# 2026 차세대 사업 최종 제안서
+- 메모 3개가 결합된 통합 노트 완성
+- 구글 드라이브 내 [NotebookLM_Export_Doc] 생성 완료.`,
+                        checklist: "메모 카드를 다중 선택해 합성(Combine)하고 Google Docs로 내보냈다."
+                    },
+                    {
+                        subTitle: "15차시: 자율 주제 실무 캡스톤 프로젝트 & Cross-Source 인사이트 합성",
+                        concept: "본인 직무/관심사 주제에 맞는 유튜브 주소 1개와 PDF 문서 1개를 업로드하고, 두 소스를 교차 대조(Cross-Source Synthesis)하여 융합 캡스톤 보고서를 도출합니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 수석 강사의 **실습 강의 영상 자막**과 **교과서 교재**를 동시에 올려두고 **'영상 속 15분 실습 내용이 교과서 몇 단원의 규정과 일치하는지'** 합성 대조하기.",
+                        howToEnter: [
+                            "본인이 준비한 자율 주제 소스 2개(유튜브+PDF)를 NotebookLM에 올립니다.",
+                            "Cross-Source 교차 대조 마스터 프롬프트를 전달하여 종합 보고서를 도출합니다."
+                        ],
+                        variables: [
+                            { key: "MY_TOPIC", label: "내가 선정한 자율 주제", value: "AI 기반 스마트 팩토리 비전 검수 자동화 솔루션" }
+                        ],
+                        template: `[자율 주제 Cross-Source 캡스톤 마스터 프롬프트]
+내가 업로드한 소스들을 교차 분석하여 '{MY_TOPIC}'에 대한 최종 종합 보고서를 작성해 줘.
+
+[구성]
+1. 현황 및 문제점 분석 [각주 명시]
+2. 핵심 해결 솔루션 및 도입 효과 [각주 명시]
+3. Studio Slide Deck & Audio Overview용 연출 지침 가이드`,
+                        geminiGuideText: "💡 <strong>축하합니다!</strong> 두 가지 서로 다른 매체 자료를 합성하여 고차원 인사이트를 뽑아낼 수 있습니다.",
+                        expectedOutput: `🏆 [자율 주제 캡스톤 보고서 완수]
+- 주제: {MY_TOPIC}
+- 소스 2종 교차 대조 완료 및 각주 표기 완수.`,
+                        checklist: "자율 주제 소스 2종을 교차 분석하여 캡스톤 보고서를 도출했다."
+                    },
+                    {
+                        subTitle: "16차시: GitHub Pages 라이브 호스팅 & 비대면 피어 리뷰",
+                        concept: "NotebookLM에서 가공한 최종 리포트를 HTML 교재 파일에 반영하고, GitHub Pages를 통해 전 세계 누구나 접속할 수 있는 실제 라이브 웹 주소(https://...)로 배포하여 동료 피어 리뷰를 진행합니다.",
+                        analogy: "💡 **한눈에 이해하는 실생활 비유:** 내 연구소에서 나온 최종 결과물을 **인터넷 라이브 웹 사이트**로 전 세계에 전시하고 동료들과 서로 방문하여 방명록 리뷰 남기기.",
+                        howToEnter: [
+                            "최종 정리된 리포트 내용을 `index.html` 파일에 반영합니다.",
+                            "GitHub 저장소에 올려 **GitHub Pages 라이브 배포 URL(https://...)**을 발급받습니다.",
+                            "공유 채널에 URL을 제출하고 동료 배포 사이트에 접속해 피드백을 전달합니다."
+                        ],
+                        variables: [
+                            { key: "MY_LIVE_URL", label: "나의 배포 라이브 URL", value: "https://myusername.github.io/notebooklm-capstone" }
+                        ],
+                        template: `[NotebookLM 캡스톤 피어 리뷰 보고]
+- 작성자 접속 주소: {MY_LIVE_URL}
+- QA 검수 평가: 출처 인용 각주와 Studio Customize 지침이 정교하게 반영됨.`,
+                        geminiGuideText: "💡 <strong>수료를 축하합니다!</strong> 이로써 NotebookLM의 기본기부터 최신 고급 커스텀 기능까지 모두 마스터하셨습니다.",
+                        expectedOutput: `🎉 라이브 웹사이트 호스팅 및 피어 리뷰 완수!
+- 배포 주소: https://myusername.github.io/notebooklm-capstone
+- 글로벌 접속 정상 동작 확인 완료.`,
+                        checklist: "GitHub Pages 라이브 URL을 발급받고 동료 피어 리뷰를 완료했다."
+                    }
+                ]
+            }
+        ];
+
+        // Flat array of all sub-pages for flat pagination
+        const flatNotebookPages = [];
+        notebookLMMasterModules.forEach((mod, mIdx) => {
+            mod.subPages.forEach((sp, sIdx) => {
+                flatNotebookPages.push({
+                    globalIdx: flatNotebookPages.length,
+                    moduleIdx: mIdx,
+                    subIdxInModule: sIdx,
+                    pillar: mod.pillar,
+                    pillarBadge: mod.pillarBadge,
+                    pillarColor: mod.pillarColor,
+                    moduleTitle: mod.moduleTitle,
+                    moduleSummary: mod.summary,
+                    subTitle: sp.subTitle,
+                    concept: sp.concept,
+                    analogy: sp.analogy,
+                    howToEnter: sp.howToEnter,
+                    variables: sp.variables,
+                    template: sp.template,
+                    geminiGuideText: sp.geminiGuideText,
+                    expectedOutput: sp.expectedOutput,
+                    applicationTip: sp.applicationTip || "📌 <strong>응용 팁:</strong> 실무 상황에 맞춰 변수를 변경해 보세요.",
+                    checklist: sp.checklist
+                });
+            });
+        });
+
+        let currentGlobalIdx = 0;
+        let completedSet = new Set();
+
+        function initApp() {
+            renderSidebar();
+            renderPracticePage(currentGlobalIdx);
+            updateOverallProgress();
+        }
+
+        function renderSidebar() {
+            const menuNav = document.getElementById('curriculum-menu-list');
+            menuNav.innerHTML = '';
+
+            notebookLMMasterModules.forEach((mod, mIdx) => {
+                const modGroup = document.createElement('div');
+                modGroup.className = "mb-3";
+
+                const modHeader = document.createElement('div');
+                modHeader.className = "text-[11px] font-bold text-slate-500 px-2 py-1 flex items-center justify-between";
+                modHeader.innerHTML = `
+                    <span class="truncate font-extrabold text-slate-700">${mod.moduleTitle}</span>
+                    <span class="text-[9px] px-1.5 py-0.5 rounded font-mono ${mod.pillarColor}">${mod.pillarBadge}</span>
+                `;
+                modGroup.appendChild(modHeader);
+
+                mod.subPages.forEach((sp, sIdx) => {
+                    const flatObj = flatNotebookPages.find(p => p.moduleIdx === mIdx && p.subIdxInModule === sIdx);
+                    const isCurrent = flatObj.globalIdx === currentGlobalIdx;
+                    const isDone = completedSet.has(flatObj.globalIdx);
+
+                    const subBtn = document.createElement('button');
+                    subBtn.onclick = () => selectGlobalPage(flatObj.globalIdx);
+                    subBtn.className = `w-full text-left py-2 px-3 rounded-xl text-xs transition flex items-center justify-between my-0.5 border ${
+                        isCurrent 
+                            ? 'active-subpage border-indigo-300 shadow-sm' 
+                            : 'bg-white border-transparent hover:bg-slate-100 text-slate-700'
+                    }`;
+
+                    subBtn.innerHTML = `
+                        <div class="flex items-center gap-2 truncate">
+                            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${isCurrent ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-200 text-slate-600'}">
+                                ${flatObj.globalIdx + 1}
+                            </span>
+                            <span class="truncate text-[11px] font-semibold">${sp.subTitle.split(': ')[1] || sp.subTitle}</span>
+                        </div>
+                        ${isDone ? '<i class="fa-solid fa-circle-check text-emerald-500 text-xs flex-shrink-0"></i>' : ''}
+                    `;
+
+                    modGroup.appendChild(subBtn);
+                });
+
+                menuNav.appendChild(modGroup);
+            });
+        }
+
+        function renderPracticePage(globalIdx) {
+            const page = flatNotebookPages[globalIdx];
+            const area = document.getElementById('practice-content-area');
+
+            const howToEnterHTML = page.howToEnter.map((step, sIdx) => `
+                <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-700">
+                    <span class="bg-indigo-600 text-white font-black w-5 h-5 rounded-full flex items-center justify-center text-[11px] flex-shrink-0 mt-0.5">${sIdx + 1}</span>
+                    <span>${step}</span>
+                </li>
+            `).join('');
+
+            const variablesHTML = page.variables.map(v => `
+                <div class="mb-3">
+                    <label class="block text-xs font-bold text-slate-300 mb-1">${v.label} [${v.key}]</label>
+                    <textarea id="var-${v.key}" oninput="updatePromptPreview(${globalIdx})" class="w-full bg-slate-900 text-indigo-200 border border-slate-700 rounded-xl p-3 text-xs font-mono focus:outline-none focus:border-indigo-500 custom-scrollbar resize-y leading-relaxed" rows="2">${v.value}</textarea>
+                </div>
+            `).join('');
+
+            area.innerHTML = `
+                <!-- Sub-page Header -->
+                <div class="mb-6 pb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-2 mb-2 flex-wrap">
+                        <span class="text-xs font-extrabold px-3 py-1 rounded-full border ${page.pillarColor}">
+                            ${page.pillar}
+                        </span>
+                        <span class="text-xs bg-slate-100 text-slate-600 font-bold px-3 py-1 rounded-full">
+                            ${page.moduleTitle}
+                        </span>
+                        <span class="text-xs text-slate-400 font-mono ml-auto">
+                            차시 ${page.globalIdx + 1} / ${flatNotebookPages.length}
+                        </span>
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">${page.subTitle}</h2>
+                    <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-3">${page.concept}</p>
+                    
+                    <!-- Easy Analogy Box -->
+                    <div class="p-3.5 bg-indigo-50/80 border border-indigo-200 rounded-xl text-xs sm:text-sm text-indigo-900 leading-relaxed font-medium">
+                        ${page.analogy}
+                    </div>
+                </div>
+
+                <!-- 1. How to Enter Step-by-Step Guide -->
+                <div class="mb-8">
+                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-hand-pointer text-indigo-600"></i> NotebookLM 실행 따라하기 단계 가이드
+                    </h3>
+                    <div class="bg-white p-4 sm:p-5 border border-slate-200 rounded-2xl shadow-sm space-y-3">
+                        <ul class="space-y-2.5">
+                            ${howToEnterHTML}
+                        </ul>
+                        <div class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed font-medium">
+                            ${page.geminiGuideText}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Interactive Prompt Sandbox -->
+                <div class="mb-8">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-terminal text-emerald-500"></i> 실습 프롬프트 샌드박스 (변수 수정 가능)
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium hidden sm:inline">변수를 수정하면 실시간 반영됩니다.</span>
+                    </div>
+
+                    <div class="prompt-box rounded-2xl p-5 border border-slate-800 shadow-md">
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 mb-4">
+                            <div class="text-[11px] font-extrabold text-slate-400 mb-2 uppercase tracking-wide">
+                                <i class="fa-solid fa-sliders text-indigo-400 mr-1"></i> 나만의 실습 데이터로 수정하기
+                            </div>
+                            ${variablesHTML}
+                        </div>
+
+                        <div class="relative">
+                            <label class="block text-xs font-bold text-slate-400 mb-1">복사용 최종 실행 프롬프트:</label>
+                            <pre id="prompt-output" class="w-full bg-slate-950 text-indigo-300 font-mono text-xs p-4 rounded-xl overflow-x-auto whitespace-pre-wrap border border-slate-800 max-h-80 custom-scrollbar leading-relaxed"></pre>
+                            <button onclick="copyCurrentPrompt()" class="absolute top-7 right-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3.5 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 shadow-lg">
+                                <i class="fa-regular fa-copy"></i> 복사하기
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Application Tip -->
+                <div class="mb-8 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl">
+                    <div class="font-extrabold text-emerald-900 text-xs sm:text-sm mb-1">
+                        <i class="fa-solid fa-lightbulb text-emerald-600 mr-1"></i> 나만의 실무/실생활 응용 가이드
+                    </div>
+                    <p class="text-xs sm:text-sm text-emerald-800 leading-relaxed">${page.applicationTip}</p>
+                </div>
+
+                <!-- 4. Expected Output Preview -->
+                <div class="mb-8">
+                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-desktop text-purple-600"></i> NotebookLM 예상 실행 결과 미리보기
+                    </h3>
+                    <div class="bg-slate-900 text-slate-200 border border-slate-800 rounded-2xl p-5 text-xs font-mono whitespace-pre-wrap leading-relaxed shadow-inner">
+${page.expectedOutput}
+                    </div>
+                </div>
+
+                <!-- 5. Interactive Checklist -->
+                <div>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-square-check text-emerald-600"></i> 모듈 실습 달성 체크리스트
+                    </h3>
+                    <label class="flex items-start gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer hover:bg-indigo-50/50 transition text-xs sm:text-sm text-slate-700">
+                        <input type="checkbox" onchange="toggleChecklist(${globalIdx})" class="mt-0.5 h-4 w-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" ${completedSet.has(globalIdx) ? 'checked' : ''}>
+                        <span class="font-bold">${page.checklist}</span>
+                    </label>
+                </div>
+            `;
+
+            updatePromptPreview(globalIdx);
+            updatePaginationButtons();
+            document.getElementById('current-page-indicator').innerText = globalIdx + 1;
+        }
+
+        function updatePromptPreview(globalIdx) {
+            const page = flatNotebookPages[globalIdx];
+            let template = page.template;
+
+            page.variables.forEach(v => {
+                const inputElem = document.getElementById(`var-${v.key}`);
+                const val = inputElem ? inputElem.value : v.value;
+                template = template.replace(new RegExp(`\\{${v.key}\\}`, 'g'), val);
+            });
+
+            document.getElementById('prompt-output').innerText = template;
+        }
+
+        function copyCurrentPrompt() {
+            const text = document.getElementById('prompt-output').innerText;
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = text;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+
+            showToast('프롬프트가 클립보드에 복사되었습니다!');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        function selectGlobalPage(globalIdx) {
+            currentGlobalIdx = globalIdx;
+            renderSidebar();
+            renderPracticePage(currentGlobalIdx);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function changeGlobalPage(direction) {
+            const newIdx = currentGlobalIdx + direction;
+            if (newIdx >= 0 && newIdx < flatNotebookPages.length) {
+                selectGlobalPage(newIdx);
+            }
+        }
+
+        function updatePaginationButtons() {
+            document.getElementById('prev-btn').disabled = currentGlobalIdx === 0;
+            const nextBtn = document.getElementById('next-btn');
+            
+            if (currentGlobalIdx === flatNotebookPages.length - 1) {
+                nextBtn.innerHTML = '전체 16개 차시 완수! <i class="fa-solid fa-trophy"></i>';
+                nextBtn.classList.replace('bg-indigo-600', 'bg-emerald-600');
+                nextBtn.classList.replace('hover:bg-indigo-700', 'hover:bg-emerald-700');
+            } else {
+                nextBtn.innerHTML = '다음 차시 <i class="fa-solid fa-arrow-right"></i>';
+                nextBtn.classList.replace('bg-emerald-600', 'bg-indigo-600');
+                nextBtn.classList.replace('hover:bg-emerald-700', 'hover:bg-indigo-700');
+            }
+        }
+
+        function toggleChecklist(globalIdx) {
+            if (completedSet.has(globalIdx)) {
+                completedSet.delete(globalIdx);
+            } else {
+                completedSet.add(globalIdx);
+            }
+            renderSidebar();
+            updateOverallProgress();
+        }
+
+        function updateOverallProgress() {
+            const total = flatNotebookPages.length;
+            const count = completedSet.size;
+            const percent = Math.round((count / total) * 100);
+
+            document.getElementById('overall-progress-text').innerText = `${count} / ${total} 차시 (${percent}%)`;
+            document.getElementById('overall-progress-bar').style.width = `${percent}%`;
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar-nav');
+            sidebar.classList.toggle('hidden');
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
